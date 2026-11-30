@@ -19,23 +19,7 @@ use App\Modules\Article\Presentation\Http\Controllers\ArticleDetailController;
 
 Route::inertia('/', 'Mentora/Home')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/dashboard', function (Request $request) {
-        // Role diambil dari database, bukan dari input pengguna atau session.
-        $isMember = DB::table('user_roles')
-            ->where('user_id', $request->user()->getAuthIdentifier())
-            ->where('role_code', 'member')
-            ->exists();
-
-        if ($isMember) {
-            return redirect()->route('member.dashboard');
-        }
-
-        // Sementara: dashboard lama untuk role lain.
-        // Setelah dashboard role lain tersedia, arahkan melalui route khusus.
-        return Inertia::render('Dashboard');
-    })->name('dashboard');
-});
+Route::get('/dashboard', \App\Modules\Identity\Presentation\Http\Controllers\DashboardRedirectController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 require __DIR__.'/settings.php';
 
@@ -205,5 +189,8 @@ require __DIR__.'/mentora-article-preview.php';
 // Route /member/dashboard tetap menggunakan middleware auth + verified + RBAC.
 require __DIR__.'/mentora-member-dashboard.php';
 
-require __DIR__ . '/mentora-member-dashboard.php';
 require __DIR__ . '/mentora-superadmin-staff.php';
+
+require __DIR__ . '/mentora-role-dashboards.php';
+
+require __DIR__ . '/mentora-member-onboarding.php';

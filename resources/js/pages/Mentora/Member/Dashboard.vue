@@ -29,7 +29,69 @@ import {
 import MentoraBrand from '@/components/mentora/MentoraBrand.vue';
 
 type MemberInfo = { name: string };
-const props = defineProps<{ member: MemberInfo }>();
+type ProfileStatus = 'not_started' | 'draft' | 'skipped' | 'pending_confirmation' | 'complete';
+type EducationFields = {
+    education_level: string | null;
+    study_program: string | null;
+    institution_name: string | null;
+    interest_area: string | null;
+    study_goal: string | null;
+    target_education_level: string | null;
+    destination_scope: string | null;
+    preferred_location: string | null;
+    funding_preference: string | null;
+};
+type EducationProfile = {
+    fields: EducationFields;
+    status: ProfileStatus;
+    percent: number;
+    validRequired: number;
+    totalRequired: number;
+    resumeStep: number;
+};
+const props = defineProps<{ member: MemberInfo; educationProfile: EducationProfile }>();
+const profile = computed(() => props.educationProfile);
+const levels: Record<string, string> = {
+    sd: 'SD / MI', smp: 'SMP / MTs', sma: 'SMA / MA', smk: 'SMK / MAK',
+    d1: 'Diploma 1 (D1)', d2: 'Diploma 2 (D2)', d3: 'Diploma 3 (D3)',
+    d4: 'Diploma 4 (D4)', s1: 'Sarjana (S1)', s2: 'Magister (S2)', s3: 'Doktor (S3)',
+};
+const scopes: Record<string, string> = {
+    indonesia: 'Dalam negeri (Indonesia)', overseas: 'Luar negeri', both: 'Dalam atau luar negeri',
+};
+const fundings: Record<string, string> = {
+    fully_funded: 'Pendanaan penuh', partially_funded: 'Pendanaan sebagian', any: 'Keduanya / fleksibel',
+};
+const statusLabels: Record<ProfileStatus, string> = {
+    not_started: 'Belum dimulai', draft: 'Belum lengkap', skipped: 'Ditunda',
+    pending_confirmation: 'Menunggu konfirmasi', complete: 'Lengkap',
+};
+const statusNotes: Record<ProfileStatus, string> = {
+    not_started: 'Lengkapi profil pendidikan untuk mempersiapkan rekomendasi beasiswa.',
+    draft: 'Lanjutkan pengisian data yang belum lengkap atau belum valid.',
+    skipped: 'Pengisian ditunda. Data yang sudah disimpan tetap tersedia.',
+    pending_confirmation: 'Data wajib telah valid. Konfirmasi pada langkah Selesai.',
+    complete: 'Profil telah dikonfirmasi. Kamu dapat memperbaruinya kapan saja.',
+};
+const onboardingHref = computed(() => `/member/onboarding?step=${profile.value.resumeStep}`);
+const profileAction = computed(() => profile.value.status === 'complete' ? 'Perbarui Profil Pendidikan'
+    : profile.value.status === 'pending_confirmation' ? 'Konfirmasi Profil'
+    : profile.value.status === 'not_started' ? 'Lengkapi Profil Pendidikan' : 'Lanjutkan Pengisian Profil');
+const mappedLabel = (map: Record<string, string>, key: string | null) => key ? (map[key] ?? 'Belum valid') : 'Belum diisi';
+const profileRows = computed(() => {
+    const f = profile.value.fields;
+    return [
+        { label: 'Jenjang saat ini', value: mappedLabel(levels, f.education_level) },
+        { label: 'Program studi / jurusan', value: f.study_program || 'Tidak diisi' },
+        { label: 'Asal institusi', value: f.institution_name || 'Tidak diisi' },
+        { label: 'Bidang minat', value: f.interest_area || 'Belum diisi' },
+        { label: 'Tujuan pendidikan', value: f.study_goal || 'Belum diisi' },
+        { label: 'Target jenjang', value: mappedLabel(levels, f.target_education_level) },
+        { label: 'Tujuan studi', value: mappedLabel(scopes, f.destination_scope) },
+        { label: 'Negara / kota tujuan', value: f.preferred_location || 'Tidak diisi' },
+        { label: 'Preferensi pendanaan', value: mappedLabel(fundings, f.funding_preference) },
+    ];
+});
 const mobileMenuOpen = ref(false);
 const firstName = computed(() => props.member.name.trim().split(/\s+/)[0] || 'Member');
 const initials = computed(() => props.member.name.trim().split(/\s+/).slice(0, 2).map(part => part.slice(0, 1)).join('').toUpperCase() || 'M');
@@ -58,7 +120,7 @@ const quickActions = [
     { label: 'Cari Beasiswa', href: '/beasiswa', icon: Search },
     { label: 'Jelajahi Event', href: '/event', icon: CalendarDays },
     { label: 'Baca Artikel', href: '/artikel', icon: BookOpen },
-    { label: 'Profil Saya', href: '/settings/profile', icon: UserRound },
+    { label: 'Profil Pendidikan', href: '/member/onboarding', icon: UserRound },
 ] as const;
 </script>
 
@@ -119,8 +181,8 @@ const quickActions = [
 
                 <div class="mt-6 border-t border-slate-100 pt-5">
                     <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">Akun</p>
-                    <Link href="/settings/profile" class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-slate-700 transition hover:bg-blue-50">
-                        <UserRound :size="18" aria-hidden="true" /> Profil Saya
+                    <Link :href="onboardingHref" class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-slate-700 transition hover:bg-blue-50">
+                        <UserRound :size="18" aria-hidden="true" /> Profil Pendidikan
                     </Link>
                     <Link href="/settings/profile" class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-slate-700 transition hover:bg-blue-50">
                         <Settings :size="18" aria-hidden="true" /> Pengaturan
@@ -223,7 +285,8 @@ const quickActions = [
                                 </div>
                                 <div class="mt-5 rounded-xl bg-slate-50 px-4 py-5">
                                     <p class="text-sm font-semibold">Rekomendasi personal belum tersedia</p>
-                                    <p class="mt-2 text-xs leading-5 text-slate-500">Sambil menunggu Matching, kamu tetap dapat menelusuri semua beasiswa publik.</p>
+                                    <p class="mt-2 text-xs leading-5 text-slate-500">{{ profile.status === 'complete' ? 'Profilmu telah siap digunakan ketika modul Matching tersedia.' : 'Lengkapi profil pendidikan agar rekomendasi nantinya lebih relevan.' }}</p>
+                                    <Link v-if="profile.status !== 'complete'" :href="onboardingHref" class="mt-3 block text-xs font-bold text-[#3439c1] hover:underline">{{ profileAction }}</Link>
                                     <Link href="/beasiswa" class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#3439c1] hover:underline">Jelajahi beasiswa <ArrowRight :size="13" aria-hidden="true" /></Link>
                                 </div>
                             </section>
@@ -247,14 +310,27 @@ const quickActions = [
                         <section class="rounded-2xl border border-[#e4e9f3] bg-white p-5 shadow-sm" aria-labelledby="profile-heading">
                             <div class="flex items-start gap-3">
                                 <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><UserRound :size="23" aria-hidden="true" /></span>
-                                <div><h3 id="profile-heading" class="text-base font-extrabold">Informasi Profil</h3><p class="mt-1 text-xs leading-5 text-slate-500">Kelola data akun untuk mendukung persiapan beasiswamu.</p></div>
+                                <div><h3 id="profile-heading" class="text-base font-extrabold">Informasi Profil Pendidikan</h3><p class="mt-1 text-xs leading-5 text-slate-500">Kelola profil dan preferensi beasiswamu.</p></div>
                             </div>
-                            <div class="mt-4 rounded-xl bg-[#f5f7ff] px-4 py-3">
-                                <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Kelengkapan profil</p>
-                                <p class="mt-1 text-sm font-bold text-[#3439c1]">Belum dapat dihitung</p>
-                                <p class="mt-1 text-xs leading-5 text-slate-500">Profil pendidikan akan dikembangkan pada tahap berikutnya.</p>
+                            <div class="mt-4 rounded-xl bg-[#f5f7ff] px-4 py-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <p class="text-xs font-semibold text-slate-600">Kelengkapan profil</p>
+                                    <span class="rounded-full px-2 py-1 text-[10px] font-bold" :class="profile.status === 'complete' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'">{{ statusLabels[profile.status] }}</span>
+                                </div>
+                                <p class="mt-2 text-2xl font-extrabold text-[#3439c1]">{{ profile.percent }}%</p>
+                                <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Kelengkapan field wajib" :aria-valuenow="profile.percent" :aria-valuemin="0" :aria-valuemax="100">
+                                    <div class="h-full rounded-full bg-[#3439c1] transition-all" :style="{ width: `${profile.percent}%` }" />
+                                </div>
+                                <p class="mt-2 text-xs text-slate-600">{{ profile.validRequired }} dari {{ profile.totalRequired }} field wajib valid.</p>
+                                <p class="mt-1 text-xs leading-5 text-slate-500">{{ statusNotes[profile.status] }}</p>
                             </div>
-                            <Link href="/settings/profile" class="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#3439c1] px-3 text-sm font-bold text-[#3439c1] transition hover:bg-indigo-50">Pengaturan Profil <ArrowRight :size="16" aria-hidden="true" /></Link>
+                            <dl v-if="profile.status !== 'not_started'" class="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-slate-100 p-3">
+                                <div v-for="item in profileRows" :key="item.label" class="min-w-0" :class="item.label === 'Tujuan pendidikan' ? 'col-span-2' : ''">
+                                    <dt class="text-[11px] leading-4 text-slate-500">{{ item.label }}</dt>
+                                    <dd class="mt-1 break-words text-xs font-semibold leading-5 text-slate-800">{{ item.value }}</dd>
+                                </div>
+                            </dl>
+                            <Link :href="onboardingHref" class="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#3439c1] px-3 text-center text-sm font-bold text-[#3439c1] transition hover:bg-indigo-50">{{ profileAction }} <ArrowRight :size="16" aria-hidden="true" /></Link>
                         </section>
 
                         <section class="rounded-2xl border border-[#e4e9f3] bg-white p-5 shadow-sm" aria-labelledby="actions-heading">

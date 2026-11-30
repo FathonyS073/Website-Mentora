@@ -28,8 +28,8 @@ void createInertiaApp({
             case name === 'Mentora/Articles/Index':
             case name === 'Mentora/Articles/Show':
             case name === 'Mentora/About':
-            case name === 'Mentora/Member/Dashboard':
-            case name === 'Mentora/SuperAdmin/Users':
+            case name === 'Mentora/Member/Onboarding' || name === 'Mentora/Member/Dashboard':
+            case name === 'Mentora/Identity/RoleDashboard' || name === 'Mentora/SuperAdmin/Users':
                 
 
 

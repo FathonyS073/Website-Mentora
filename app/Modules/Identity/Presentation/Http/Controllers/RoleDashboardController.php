@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Identity\Presentation\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Temporary role-specific landing pages, not completed operational dashboards.
+ * Each action is protected by its own role AND permission middleware in routes.
+ */
+final class RoleDashboardController extends Controller
+{
+    public function guardian(Request $request): Response
+    {
+        return $this->render($request, 'guardian', 'Guardian',
+            'Pendampingan pendidikan dan persiapan beasiswa',
+            'Penghubungan Guardian–Member dan persetujuan akses akan tersedia pada tahap berikutnya.',
+            [
+                ['label' => 'Jelajahi Beasiswa', 'href' => '/beasiswa'],
+                ['label' => 'Pengaturan Akun', 'href' => '/settings/profile'],
+            ]);
+    }
+
+    public function editor(Request $request): Response
+    {
+        return $this->render($request, 'editor', 'Editor',
+            'Pengelolaan konten MENTORA',
+            'Form draft artikel, event, dan beasiswa serta alur editorial belum diaktifkan.',
+            [
+                ['label' => 'Artikel Publik', 'href' => '/artikel'],
+                ['label' => 'Event Publik', 'href' => '/event'],
+                ['label' => 'Pengaturan Akun', 'href' => '/settings/profile'],
+            ]);
+    }
+
+    public function verifier(Request $request): Response
+    {
+        return $this->render($request, 'verifier', 'Verifier',
+            'Verifikasi sumber dan informasi beasiswa',
+            'Antrean peninjauan konten akan muncul setelah workflow verifikasi selesai dikembangkan.',
+            [
+                ['label' => 'Katalog Beasiswa', 'href' => '/beasiswa'],
+                ['label' => 'Pengaturan Akun', 'href' => '/settings/profile'],
+            ]);
+    }
+
+    public function admin(Request $request): Response
+    {
+        return $this->render($request, 'admin', 'Admin',
+            'Operasional platform MENTORA',
+            'Modul operasional dan laporan agregat sedang dikembangkan. Admin tidak berwenang menetapkan role.',
+            [
+                ['label' => 'Jelajahi Platform', 'href' => '/'],
+                ['label' => 'Pengaturan Akun', 'href' => '/settings/profile'],
+            ]);
+    }
+
+    public function superadmin(Request $request): Response
+    {
+        return $this->render($request, 'superadmin', 'SuperAdmin',
+            'Pengelolaan sistem dan hak akses MENTORA',
+            'Modul dashboard administratif lengkap sedang dikembangkan. Manajemen Pengguna sudah dapat digunakan.',
+            [
+                ['label' => 'Manajemen Pengguna', 'href' => '/superadmin/users'],
+                ['label' => 'Pengaturan Akun', 'href' => '/settings/profile'],
+            ]);
+    }
+
+    /** @param list<array{label:string,href:string}> $links */
+    private function render(
+        Request $request,
+        string $code,
+        string $label,
+        string $description,
+        string $notice,
+        array $links
+    ): Response {
+        return Inertia::render('Mentora/Identity/RoleDashboard', [
+            'account' => ['name' => (string) $request->user()->name],
+            'role' => [
+                'code' => $code,
+                'label' => $label,
+                'description' => $description,
+                'notice' => $notice,
+            ],
+            'quickLinks' => $links,
+        ]);
+    }
+}
