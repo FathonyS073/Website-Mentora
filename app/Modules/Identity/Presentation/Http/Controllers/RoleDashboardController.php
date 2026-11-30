@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Application\Services\GuardianDashboardReader;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,15 +16,31 @@ use Inertia\Response;
  */
 final class RoleDashboardController extends Controller
 {
-    public function guardian(Request $request): Response
+    public function guardian(Request $request, GuardianDashboardReader $reader): \Symfony\Component\HttpFoundation\Response
     {
-        return $this->render($request, 'guardian', 'Guardian',
-            'Pendampingan pendidikan dan persiapan beasiswa',
-            'Penghubungan Guardian–Member dan persetujuan akses akan tersedia pada tahap berikutnya.',
-            [
+        $user = $request->user();
+        abort_if($user === null, 403);
+        $dashboard = $reader->forGuardian((int) $user->getAuthIdentifier());
+
+        // Encrypt stored Inertia history when supported by the installed adapter.
+        if (method_exists(Inertia::getFacadeRoot(), 'encryptHistory')) {
+            Inertia::encryptHistory();
+        }
+
+        return Inertia::render('Mentora/Identity/RoleDashboard', [
+            'account' => ['name' => (string) $user->name],
+            'role' => [
+                'code' => 'guardian', 'label' => 'Guardian',
+                'description' => 'Pendampingan pendidikan dan persiapan beasiswa',
+                'notice' => 'Akses profil mengikuti persetujuan Member; Tracker belum tersedia.',
+            ],
+            'quickLinks' => [
+                ['label' => 'Kelola Pendampingan', 'href' => '/guardian/links'],
                 ['label' => 'Jelajahi Beasiswa', 'href' => '/beasiswa'],
                 ['label' => 'Pengaturan Akun', 'href' => '/settings/profile'],
-            ]);
+            ],
+            'guardianDashboard' => $dashboard,
+        ])->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
 
     public function editor(Request $request): Response

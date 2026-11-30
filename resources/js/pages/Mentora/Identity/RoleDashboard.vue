@@ -6,6 +6,8 @@ import {
     LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, UserRound, UsersRound, X,
 } from 'lucide-vue-next';
 import MentoraBrand from '@/components/mentora/MentoraBrand.vue';
+import GuardianDashboardContent from '@/components/mentora/GuardianDashboardContent.vue';
+import type { GuardianDashboardData } from '@/components/mentora/guardian-dashboard-types';
 
 // Even if app.ts installs a fallback layout, the S2-01F4 installer also adds
 // this page to the MENTORA layout-exclusion list.
@@ -17,6 +19,7 @@ const props = defineProps<{
     account: { name: string };
     role: { code: RoleCode; label: string; description: string; notice: string };
     quickLinks: QuickLink[];
+    guardianDashboard?: GuardianDashboardData;
 }>();
 
 const mobileMenuOpen = ref(false);
@@ -24,6 +27,11 @@ const firstName = computed(() => props.account.name.trim().split(/\s+/)[0] || pr
 const initials = computed(() => props.account.name.trim().split(/\s+/).slice(0, 2)
     .map((part) => part.slice(0, 1)).join('').toUpperCase() || 'M');
 const dashboardUrl = computed(() => `/${props.role.code}/dashboard`);
+const guardianNav = [
+    { label: 'Member Terhubung', icon: UsersRound },
+    { label: 'Permintaan Pendampingan', icon: ShieldCheck },
+    { label: 'Progress Beasiswa', icon: BookOpen },
+] as const;
 const navLinks = computed(() => [
     { label: 'Dashboard', href: dashboardUrl.value, icon: LayoutDashboard, active: true },
     ...(props.role.code === 'superadmin'
@@ -56,8 +64,9 @@ const navLinks = computed(() => [
             </div>
             <nav class="flex-1 overflow-y-auto px-3 py-5" aria-label="Menu dashboard">
                 <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">MENU {{ role.label }}</p>
+                <template v-for="item in navLinks" :key="item.href">
                 <Link
-                    v-for="item in navLinks" :key="item.href" :href="item.href"
+                    :href="item.href"
                     :aria-current="item.active ? 'page' : undefined"
                     class="mb-1 flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-blue-500"
                     :class="item.active ? 'bg-[#2b6dff] text-white' : 'text-slate-700 hover:bg-blue-50'"
@@ -66,6 +75,20 @@ const navLinks = computed(() => [
                     <component :is="item.icon" :size="18" aria-hidden="true" />
                     <span>{{ item.label }}</span>
                 </Link>
+                <template v-if="role.code === 'guardian' && item.active">
+                    <template v-for="entry in guardianNav" :key="entry.label">
+                        <Link v-if="entry.label !== 'Progress Beasiswa'" href="/guardian/links" class="mb-1 flex min-h-11 items-center gap-2 rounded-xl px-3 text-[13px] font-semibold text-slate-700 hover:bg-blue-50" @click="mobileMenuOpen = false">
+                            <component :is="entry.icon" :size="18" class="shrink-0" aria-hidden="true" />
+                            <span class="min-w-0 flex-1">{{ entry.label }}</span>
+                        </Link>
+                        <span v-else aria-disabled="true" class="mb-1 flex min-h-11 items-center gap-2 rounded-xl px-3 text-[13px] font-medium text-slate-400">
+                            <component :is="entry.icon" :size="18" class="shrink-0" aria-hidden="true" />
+                            <span class="min-w-0 flex-1">{{ entry.label }}</span>
+                            <span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold">Segera</span>
+                        </span>
+                    </template>
+                </template>
+                </template>
             </nav>
             <div class="border-t border-slate-100 p-4">
                 <Link href="/logout" method="post" as="button" class="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50">
@@ -81,7 +104,7 @@ const navLinks = computed(() => [
                     <button type="button" aria-label="Buka navigasi" class="rounded-xl p-2 hover:bg-blue-50 lg:hidden" @click="mobileMenuOpen = true"><Menu :size="22" /></button>
                     <div>
                         <h1 class="text-lg font-extrabold tracking-tight sm:text-2xl">Selamat datang, {{ firstName }}!</h1>
-                        <p class="mt-1 text-xs text-slate-500">Ruang kerja {{ role.label }} di MENTORA</p>
+                        <p class="mt-1 text-xs text-slate-500">{{ role.code === 'guardian' ? 'Dampingi perjalanan pendidikan dan persiapan beasiswa Member.' : `Ruang kerja ${role.label} di MENTORA` }}</p>
                     </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-3">
@@ -92,7 +115,8 @@ const navLinks = computed(() => [
                 </div>
             </header>
 
-            <main class="mx-auto max-w-7xl px-5 py-8 md:px-8">
+            <GuardianDashboardContent v-if="role.code === 'guardian' && guardianDashboard" :dashboard="guardianDashboard" />
+            <main v-else class="mx-auto max-w-7xl px-5 py-8 md:px-8">
                 <div class="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-indigo-600">
                     <LayoutDashboard :size="16" aria-hidden="true" /> Dashboard {{ role.label }}
                 </div>

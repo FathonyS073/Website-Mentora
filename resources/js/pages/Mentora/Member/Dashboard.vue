@@ -184,6 +184,9 @@ const quickActions = [
                     <Link :href="onboardingHref" class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-slate-700 transition hover:bg-blue-50">
                         <UserRound :size="18" aria-hidden="true" /> Profil Pendidikan
                     </Link>
+                    <Link href="/member/guardian-links" class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-slate-700 transition hover:bg-blue-50">
+                        <ShieldCheck :size="18" aria-hidden="true" /> Pendampingan Guardian
+                    </Link>
                     <Link href="/settings/profile" class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-slate-700 transition hover:bg-blue-50">
                         <Settings :size="18" aria-hidden="true" /> Pengaturan
                     </Link>
