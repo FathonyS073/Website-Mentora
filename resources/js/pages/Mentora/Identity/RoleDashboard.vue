@@ -9,6 +9,7 @@ import MentoraBrand from '@/components/mentora/MentoraBrand.vue';
 import GuardianDashboardContent from '@/components/mentora/GuardianDashboardContent.vue';
 import EditorDashboardContent from '@/components/mentora/EditorDashboardContent.vue';
 import type { GuardianDashboardData } from '@/components/mentora/guardian-dashboard-types';
+import type { EditorDashboardData, EditorPublicContentSummary } from '@/components/mentora/editor-dashboard-types';
 
 // Even if app.ts installs a fallback layout, the S2-01F4 installer also adds
 // this page to the MENTORA layout-exclusion list.
@@ -21,6 +22,8 @@ const props = defineProps<{
     role: { code: RoleCode; label: string; description: string; notice: string };
     quickLinks: QuickLink[];
     guardianDashboard?: GuardianDashboardData;
+    editorDashboard?: EditorDashboardData;
+    editorPublicContent?: EditorPublicContentSummary;
 }>();
 
 const mobileMenuOpen = ref(false);
@@ -34,12 +37,12 @@ const guardianNav = [
     { label: 'Progress Beasiswa', icon: BookOpen },
 ] as const;
 const editorNav = [
-    { label: 'Kelola Beasiswa', icon: GraduationCap },
-    { label: 'Kelola Artikel & Panduan', icon: BookOpen },
-    { label: 'Kelola Event & Webinar', icon: CalendarDays },
-    { label: 'Draft Konten', icon: FileText },
-    { label: 'Status Verifikasi', icon: ClipboardCheck },
-    { label: 'Revisi Konten', icon: Pencil },
+    { label: 'Kelola Beasiswa', icon: GraduationCap, access: 'scholarship' },
+    { label: 'Kelola Artikel & Panduan', icon: BookOpen, access: 'article' },
+    { label: 'Kelola Event & Webinar', icon: CalendarDays, access: 'event' },
+    { label: 'Draft Konten', icon: FileText, access: null },
+    { label: 'Status Verifikasi', icon: ClipboardCheck, access: null },
+    { label: 'Revisi Konten', icon: Pencil, access: null },
 ] as const;
 const navLinks = computed(() => [
     { label: 'Dashboard', href: dashboardUrl.value, icon: LayoutDashboard, active: true },
@@ -89,7 +92,7 @@ const navLinks = computed(() => [
                     <span v-for="entry in editorNav" :key="entry.label" aria-disabled="true" class="mb-1 flex min-h-11 items-center gap-2 rounded-xl px-3 text-[13px] font-medium text-slate-400">
                         <component :is="entry.icon" :size="18" class="shrink-0" aria-hidden="true" />
                         <span class="min-w-0 flex-1">{{ entry.label }}</span>
-                        <span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold">Segera</span>
+                        <span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold">{{ entry.access && !editorDashboard?.draftAccess[entry.access] ? 'Terbatas' : 'Segera' }}</span>
                     </span>
                 </template>
                 <template v-if="role.code === 'guardian' && item.active">
@@ -133,7 +136,7 @@ const navLinks = computed(() => [
             </header>
 
             <GuardianDashboardContent v-if="role.code === 'guardian' && guardianDashboard" :dashboard="guardianDashboard" />
-            <EditorDashboardContent v-else-if="role.code === 'editor'" />
+            <EditorDashboardContent v-else-if="role.code === 'editor' && editorDashboard && editorPublicContent" :dashboard="editorDashboard" :public-content="editorPublicContent" />
             <main v-else class="mx-auto max-w-7xl px-5 py-8 md:px-8">
                 <div class="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-indigo-600">
                     <LayoutDashboard :size="16" aria-hidden="true" /> Dashboard {{ role.label }}

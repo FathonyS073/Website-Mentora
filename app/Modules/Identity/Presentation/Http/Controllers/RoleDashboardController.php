@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Analytics\Infrastructure\PublicContentSummaryReader;
+use App\Modules\Identity\Application\Services\EditorDashboardReader;
 use App\Modules\Identity\Application\Services\GuardianDashboardReader;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,16 +45,27 @@ final class RoleDashboardController extends Controller
         ])->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
 
-    public function editor(Request $request): Response
+    public function editor(Request $request, EditorDashboardReader $reader, PublicContentSummaryReader $publicContent): \Symfony\Component\HttpFoundation\Response
     {
-        return $this->render($request, 'editor', 'Editor',
-            'Pengelolaan konten MENTORA',
-            'Form draft artikel, event, dan beasiswa serta alur editorial belum diaktifkan.',
-            [
+        $user = $request->user();
+        abort_if($user === null, 403);
+        $dashboard = $reader->forEditor((int) $user->getAuthIdentifier());
+
+        return Inertia::render('Mentora/Identity/RoleDashboard', [
+            'account' => ['name' => (string) $user->name],
+            'role' => [
+                'code' => 'editor', 'label' => 'Editor',
+                'description' => 'Pengelolaan konten MENTORA',
+                'notice' => 'Hak akses draft diperiksa di server. Workflow editorial belum aktif.',
+            ],
+            'quickLinks' => [
                 ['label' => 'Artikel Publik', 'href' => '/artikel'],
                 ['label' => 'Event Publik', 'href' => '/event'],
                 ['label' => 'Pengaturan Akun', 'href' => '/settings/profile'],
-            ]);
+            ],
+            'editorDashboard' => $dashboard,
+            'editorPublicContent' => $publicContent->read(),
+        ])->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
 
     public function verifier(Request $request): Response
