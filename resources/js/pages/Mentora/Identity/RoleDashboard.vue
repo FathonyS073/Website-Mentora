@@ -8,8 +8,11 @@ import {
 import MentoraBrand from '@/components/mentora/MentoraBrand.vue';
 import GuardianDashboardContent from '@/components/mentora/GuardianDashboardContent.vue';
 import EditorDashboardContent from '@/components/mentora/EditorDashboardContent.vue';
+import VerifierDashboardContent from '@/components/mentora/VerifierDashboardContent.vue';
 import type { GuardianDashboardData } from '@/components/mentora/guardian-dashboard-types';
 import type { EditorDashboardData, EditorPublicContentSummary } from '@/components/mentora/editor-dashboard-types';
+import type { VerifierDashboardData } from '@/components/mentora/verifier-dashboard-types';
+import type { PublicContentSummary } from '@/components/mentora/public-content-summary-types';
 
 // Even if app.ts installs a fallback layout, the S2-01F4 installer also adds
 // this page to the MENTORA layout-exclusion list.
@@ -24,6 +27,8 @@ const props = defineProps<{
     guardianDashboard?: GuardianDashboardData;
     editorDashboard?: EditorDashboardData;
     editorPublicContent?: EditorPublicContentSummary;
+    verifierDashboard?: VerifierDashboardData;
+    verifierPublicContent?: PublicContentSummary;
 }>();
 
 const mobileMenuOpen = ref(false);
@@ -44,6 +49,14 @@ const editorNav = [
     { label: 'Status Verifikasi', icon: ClipboardCheck, access: null },
     { label: 'Revisi Konten', icon: Pencil, access: null },
 ] as const;
+const verifierNav = [
+    { label: 'Antrean Verifikasi', icon: ClipboardCheck },
+    { label: 'Verifikasi Beasiswa', icon: GraduationCap },
+    { label: 'Verifikasi Artikel', icon: BookOpen },
+    { label: 'Verifikasi Event', icon: CalendarDays },
+    { label: 'Permintaan Revisi', icon: Pencil },
+    { label: 'Riwayat Verifikasi', icon: FileText },
+] as const;
 const navLinks = computed(() => [
     { label: 'Dashboard', href: dashboardUrl.value, icon: LayoutDashboard, active: true },
     ...(props.role.code === 'superadmin'
@@ -51,7 +64,7 @@ const navLinks = computed(() => [
         : []),
     { label: props.role.code === 'editor' ? 'Beasiswa Publik' : 'Beasiswa', href: '/beasiswa', icon: BookOpen, active: false },
     { label: props.role.code === 'editor' ? 'Event Publik' : 'Event', href: '/event', icon: CalendarDays, active: false },
-    ...(props.role.code === 'editor' ? [{ label: 'Artikel Publik', href: '/artikel', icon: BookOpen, active: false }] : []),
+    ...(['editor', 'verifier'].includes(props.role.code) ? [{ label: 'Artikel Publik', href: '/artikel', icon: BookOpen, active: false }] : []),
     { label: 'Pengaturan Akun', href: '/settings/profile', icon: Settings, active: false },
 ]);
 </script>
@@ -93,6 +106,13 @@ const navLinks = computed(() => [
                         <component :is="entry.icon" :size="18" class="shrink-0" aria-hidden="true" />
                         <span class="min-w-0 flex-1">{{ entry.label }}</span>
                         <span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold">{{ entry.access && !editorDashboard?.draftAccess[entry.access] ? 'Terbatas' : 'Segera' }}</span>
+                    </span>
+                </template>
+                <template v-if="role.code === 'verifier' && item.active">
+                    <span v-for="entry in verifierNav" :key="entry.label" aria-disabled="true" class="mb-1 flex min-h-11 items-center gap-2 rounded-xl px-3 text-[13px] font-medium text-slate-400">
+                        <component :is="entry.icon" :size="18" class="shrink-0" aria-hidden="true" />
+                        <span class="min-w-0 flex-1">{{ entry.label }}</span>
+                        <span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold">Segera</span>
                     </span>
                 </template>
                 <template v-if="role.code === 'guardian' && item.active">
@@ -137,6 +157,7 @@ const navLinks = computed(() => [
 
             <GuardianDashboardContent v-if="role.code === 'guardian' && guardianDashboard" :dashboard="guardianDashboard" />
             <EditorDashboardContent v-else-if="role.code === 'editor' && editorDashboard && editorPublicContent" :dashboard="editorDashboard" :public-content="editorPublicContent" />
+            <VerifierDashboardContent v-else-if="role.code === 'verifier' && verifierDashboard && verifierPublicContent" :dashboard="verifierDashboard" :public-content="verifierPublicContent" />
             <main v-else class="mx-auto max-w-7xl px-5 py-8 md:px-8">
                 <div class="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-indigo-600">
                     <LayoutDashboard :size="16" aria-hidden="true" /> Dashboard {{ role.label }}

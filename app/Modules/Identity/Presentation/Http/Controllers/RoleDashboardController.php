@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Analytics\Infrastructure\PublicContentSummaryReader;
 use App\Modules\Identity\Application\Services\EditorDashboardReader;
 use App\Modules\Identity\Application\Services\GuardianDashboardReader;
+use App\Modules\Identity\Application\Services\VerifierDashboardReader;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -68,15 +69,26 @@ final class RoleDashboardController extends Controller
         ])->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
 
-    public function verifier(Request $request): Response
+    public function verifier(Request $request, VerifierDashboardReader $reader, PublicContentSummaryReader $publicContent): \Symfony\Component\HttpFoundation\Response
     {
-        return $this->render($request, 'verifier', 'Verifier',
-            'Verifikasi sumber dan informasi beasiswa',
-            'Antrean peninjauan konten akan muncul setelah workflow verifikasi selesai dikembangkan.',
-            [
+        $user = $request->user();
+        abort_if($user === null, 403);
+        $dashboard = $reader->forVerifier((int) $user->getAuthIdentifier());
+
+        return Inertia::render('Mentora/Identity/RoleDashboard', [
+            'account' => ['name' => (string) $user->name],
+            'role' => [
+                'code' => 'verifier', 'label' => 'Verifier',
+                'description' => 'Verifikasi sumber dan informasi beasiswa',
+                'notice' => 'Hak akses peninjauan diperiksa di server. Workflow editorial belum aktif.',
+            ],
+            'quickLinks' => [
                 ['label' => 'Katalog Beasiswa', 'href' => '/beasiswa'],
                 ['label' => 'Pengaturan Akun', 'href' => '/settings/profile'],
-            ]);
+            ],
+            'verifierDashboard' => $dashboard,
+            'verifierPublicContent' => $publicContent->read(),
+        ])->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
 
     public function admin(Request $request): Response
